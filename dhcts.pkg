@@ -1,0 +1,9 @@
+v 3
+d Dua-Hollnagel Clinical Trajectory Score (DH-CTS)
+d Hierarchy-preserving clinical trajectory score incorporating severity,
+d event timing, and optional recurrence.
+d
+d Version 1.2.1, 25 August 2026
+f dhcts.ado
+f dhcts.sthlp
+f _dhcts_bootcalc.ado
