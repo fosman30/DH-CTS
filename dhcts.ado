@@ -1,4 +1,4 @@
-*! dhcts version 1.2.1 25aug2026
+*! dhcts version 1.4.2 02sep2026
 *! Dua-Hollnagel Clinical Trajectory Score (DH-CTS)
 *! Hierarchy-preserving clinical trajectory score
 *! Authors and affiliations:
@@ -34,6 +34,8 @@ program define dhcts, rclass
           BOOTstrap(integer 0) ///
           SEED(integer 8122026) ///
           GRAPH(string) ///
+          TABLES(string) ///
+          EXPORT(string asis) ///
           GENerate(name) ///
           STATE(name) ///
           MODifier(name) ///
@@ -66,6 +68,23 @@ program define dhcts, rclass
             di as error "graph(`graph') requires group()"
             exit 198
         }
+    }
+
+    if "`tables'" != "" {
+        local tables = lower("`tables'")
+        if !inlist("`tables'","main","recurrence","all") {
+            di as error "tables() must be main, recurrence, or all"
+            exit 198
+        }
+        if "`group'" == "" {
+            di as error "tables(`tables') requires group()"
+            exit 198
+        }
+    }
+
+    if `"`export'"' != "" & "`tables'" == "" {
+        di as error "export() requires tables()"
+        exit 198
     }
 
     local nout : word count `outcomes'
@@ -484,7 +503,8 @@ program define dhcts, rclass
             preserve
             save `bsmaster', replace
 
-            postfile `posth' double netbenefit mean_difference using `bsresults', replace
+            postfile `posth' double netbenefit mean_difference ///
+                p_group2 p_group1 p_tie using `bsresults', replace
 
             quietly set seed `seed'
 
@@ -501,7 +521,8 @@ program define dhcts, rclass
                     `recopt' ///
                     `termopt'
 
-                post `posth' (r(netbenefit)) (r(mean_difference))
+                post `posth' (r(netbenefit)) (r(mean_difference)) ///
+                    (r(P_group2_better)) (r(P_group1_better)) (r(P_tie))
             }
 
             postclose `posth'
@@ -545,6 +566,18 @@ program define dhcts, rclass
                                      (`md_nge0'+1)/(`B'+1))
             if `md_pboot' > 1 local md_pboot = 1
 
+            quietly _pctile p_group2, p(2.5 97.5)
+            local p2_lci = r(r1)
+            local p2_uci = r(r2)
+
+            quietly _pctile p_group1, p(2.5 97.5)
+            local p1_lci = r(r1)
+            local p1_uci = r(r2)
+
+            quietly _pctile p_tie, p(2.5 97.5)
+            local pt_lci = r(r1)
+            local pt_uci = r(r2)
+
             restore
 
             return scalar bootstrap_reps = `B'
@@ -559,6 +592,12 @@ program define dhcts, rclass
             return scalar meandiff_lci = `md_lci'
             return scalar meandiff_uci = `md_uci'
             return scalar meandiff_p = `md_pboot'
+            return scalar P_group2_better_lci = `p2_lci'
+            return scalar P_group2_better_uci = `p2_uci'
+            return scalar P_group1_better_lci = `p1_lci'
+            return scalar P_group1_better_uci = `p1_uci'
+            return scalar P_tie_lci = `pt_lci'
+            return scalar P_tie_uci = `pt_uci'
         }
     }
 
@@ -1194,22 +1233,40 @@ program define dhcts, rclass
             local ng2bettertxt = string(100*`p_g2better',"%4.1f")
             local ntietxt = string(100*`p_tie',"%4.1f")
             local ng1bettertxt = string(100*`p_g1better',"%4.1f")
-            local nnettxt = string(100*`netbenefit',"%+5.1f")
+            local nnetval = 100*`netbenefit'
+            local nnetprefix ""
+            if `nnetval' > 0 local nnetprefix "+"
+            local nnettxt = "`nnetprefix'" + string(`nnetval',"%5.1f")
 
             local sev2txt = string(100*`p_g2_severity',"%5.2f")
             local sev1txt = string(100*`p_g1_severity',"%5.2f")
-            local sevnettxt = string(100*`net_severity',"%+5.2f")
+            local sevnetval = 100*`net_severity'
+            local sevnetprefix ""
+            if `sevnetval' > 0 local sevnetprefix "+"
+            local sevnettxt = "`sevnetprefix'" + string(`sevnetval',"%5.2f")
             local tim2txt = string(100*`p_g2_timing',"%5.2f")
             local tim1txt = string(100*`p_g1_timing',"%5.2f")
-            local timnettxt = string(100*`net_timing',"%+5.2f")
+            local timnetval = 100*`net_timing'
+            local timnetprefix ""
+            if `timnetval' > 0 local timnetprefix "+"
+            local timnettxt = "`timnetprefix'" + string(`timnetval',"%5.2f")
             local rec2txt = string(100*`p_g2_recur',"%5.2f")
             local rec1txt = string(100*`p_g1_recur',"%5.2f")
-            local recnettxt = string(100*`net_recur',"%+5.2f")
+            local recnetval = 100*`net_recur'
+            local recnetprefix ""
+            if `recnetval' > 0 local recnetprefix "+"
+            local recnettxt = "`recnetprefix'" + string(`recnetval',"%5.2f")
 
             local cinfotxt "Bootstrap CI/P available with bootstrap()"
             if `bootstrap' > 0 {
-                local nlci = string(100*`net_lci',"%+5.1f")
-                local nuci = string(100*`net_uci',"%+5.1f")
+                local nlcival = 100*`net_lci'
+                local nucival = 100*`net_uci'
+                local nlciprefix ""
+                local nuciprefix ""
+                if `nlcival' > 0 local nlciprefix "+"
+                if `nucival' > 0 local nuciprefix "+"
+                local nlci = "`nlciprefix'" + string(`nlcival',"%5.1f")
+                local nuci = "`nuciprefix'" + string(`nucival',"%5.1f")
                 local nptxt = string(`pboot',"%5.3f")
                 local cinfotxt `"95% CI: `nlci' to `nuci' pp; P = `nptxt'"'
             }
@@ -1245,24 +1302,24 @@ program define dhcts, rclass
                     size(medlarge) color(black)) ///
                 text(5.45 2.5 "Clinical severity", ///
                     size(medlarge) color("190 55 55")) ///
-                text(4.60 2.5 "`ng2lab' `sev2txt'%   vs   `ng1lab' `sev1txt'%", ///
-                    size(medsmall) color(black)) ///
+                text(4.65 2.3 "`ng2lab' `sev2txt'%" "`ng1lab' `sev1txt'%", ///
+                    size(small) color(black)) ///
                 text(3.70 2.5 "`sevnettxt' pp", ///
                     size(large) color(navy)) ///
                 text(3.05 2.5 "net contribution", ///
                     size(small) color(gs5)) ///
                 text(5.45 7 "Event timing", ///
                     size(medlarge) color("215 145 35")) ///
-                text(4.60 7 "`ng2lab' `tim2txt'%   vs   `ng1lab' `tim1txt'%", ///
-                    size(medsmall) color(black)) ///
+                text(4.65 7 "`ng2lab' `tim2txt'%" "`ng1lab' `tim1txt'%", ///
+                    size(small) color(black)) ///
                 text(3.70 7 "`timnettxt' pp", ///
                     size(large) color(navy)) ///
                 text(3.05 7 "net contribution", ///
                     size(small) color(gs5)) ///
                 text(5.45 11.5 "Recurrence", ///
                     size(medlarge) color("80 130 75")) ///
-                text(4.60 11.5 "`ng2lab' `rec2txt'%   vs   `ng1lab' `rec1txt'%", ///
-                    size(medsmall) color(black)) ///
+                text(4.65 11.7 "`ng2lab' `rec2txt'%" "`ng1lab' `rec1txt'%", ///
+                    size(small) color(black)) ///
                 text(3.70 11.5 "`recnettxt' pp", ///
                     size(large) color(navy)) ///
                 text(3.05 11.5 "net contribution", ///
@@ -1285,5 +1342,48 @@ program define dhcts, rclass
 
             restore
         }
+    }
+
+    /*==============================================================*
+      16. OPTIONAL MANUSCRIPT TABLES
+    *==============================================================*/
+    if "`tables'" != "" {
+        local table_recopts ""
+        if "`recurrent'" != "" {
+            local table_recopts "recurrent(`recurrent') counts(`counts')"
+        }
+
+        tempname table_stats table_bstats
+        matrix `table_stats' = (`g1', `g2', `npairs', ///
+            `p_g2better', `p_g1better', `p_tie', `netbenefit', ///
+            `p_g2_severity', `p_g1_severity', ///
+            `p_g2_timing', `p_g1_timing', ///
+            `p_g2_recur', `p_g1_recur', `p_attr_equiv')
+
+        local table_bootopts ""
+        if `bootstrap' > 0 {
+            matrix `table_bstats' = (`md_lci', `md_uci', `md_pboot', ///
+                `net_lci', `net_uci', `pboot', ///
+                `p2_lci', `p2_uci', `p1_lci', `p1_uci', ///
+                `pt_lci', `pt_uci')
+            local table_bootopts "bootstrap(`bootstrap') bstats(`table_bstats')"
+        }
+
+        local table_exportopt ""
+        if `"`export'"' != "" {
+            local table_exportopt `"export(`"`export'"')"'
+        }
+
+        _dhcts_tables, ///
+            outcomes(`outcomes') ///
+            score(`generate') ///
+            state(`state') ///
+            group(`group') ///
+            stats(`table_stats') ///
+            tables(`tables') ///
+            seed(`seed') ///
+            `table_recopts' ///
+            `table_bootopts' ///
+            `table_exportopt'
     }
 end

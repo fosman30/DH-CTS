@@ -1,5 +1,5 @@
 {smcl}
-{* *! dhcts version 1.2.1 25aug2026}{...}
+{* *! dhcts version 1.4.2 02sep2026}{...}
 
 {title:Title}
 
@@ -21,6 +21,8 @@
 {cmd:bootstrap(}{it:#}{cmd:)}
 {cmd:seed(}{it:#}{cmd:)}
 {cmd:graph(}{it:type}{cmd:)}
+{cmd:tables(}{it:type}{cmd:)}
+{cmd:export(}{it:filename}{cmd:)}
 {cmd:generate(}{it:newvar}{cmd:)}
 {cmd:state(}{it:newvar}{cmd:)}
 {cmd:modifier(}{it:newvar}{cmd:)}
@@ -83,6 +85,17 @@ When supplied, DH-CTS reports group summaries and all-pairs trajectory results.
 
 {phang}
 {cmd:graph(type)} requests one or more DH-CTS graphics. Allowed values are {cmd:hierarchy}, {cmd:trajectory}, {cmd:pairwise}, and {cmd:all}. {cmd:trajectory}, {cmd:pairwise}, and {cmd:all} require {cmd:group()}.
+
+{phang}
+{cmd:tables(type)} requests manuscript-ready tables in the Results window.
+Allowed values are {cmd:main}, {cmd:recurrence}, and {cmd:all}.
+{cmd:main} produces the outcome, hierarchy, group-comparison, and trajectory-
+decomposition tables. {cmd:recurrence} produces recurrence distributions for
+variables supplied in {cmd:counts()}. This option requires {cmd:group()}.
+
+{phang}
+{cmd:export(filename)} saves the requested tables to a Word {cmd:.docx} file.
+It requires {cmd:tables()}. Existing files are replaced.
 
 {phang}
 {cmd:generate(newvar)} names the final score. Default is {cmd:dhcts_score}.
@@ -165,6 +178,12 @@ With a treatment comparison:
 
 {phang2}
 {cmd:. dhcts, outcomes(outc1 outc2 outc3 outc4) times(time1 time2 time3 time4) recurrent(1 2) counts(count1 count2) terminal(3 4) group(treatment)}
+
+{pstd}
+With graphs and manuscript tables exported to Word:
+
+{phang2}
+{cmd:. dhcts, outcomes(outc1 outc2 outc3 outc4) times(time1 time2 time3 time4) recurrent(1 2) counts(count1 count2) terminal(3 4) group(treatment) bootstrap(1000) graph(all) tables(all) export("DHCTS_manuscript_tables.docx") replace}
 
 {title:Pairwise group comparison}
 
@@ -290,3 +309,52 @@ the Group 1 advantage percentage within that attribution domain.
 Version 1.2.1 fixes numeric formatting in graphical output and improves
 clinical-state labeling in {cmd:graph(classification)}. Variable labels are used
 when available; otherwise the variable name is displayed.
+
+{title:Version 1.3.0}
+
+{pstd}
+Version 1.3.0 adds {cmd:tables()} and {cmd:export()} for manuscript-ready
+tables. The stratified patient-level bootstrap now also retains percentile
+confidence intervals for Group 2-favorable, Group 1-favorable, and equivalent
+trajectory proportions. These intervals do not treat cross-group patient pairs
+as statistically independent.
+
+{title:Version 1.3.1}
+
+{pstd}
+Version 1.3.1 corrects the parser declarations for optional table confidence-
+interval and P-value inputs.
+
+{title:Version 1.3.2}
+
+{pstd}
+Version 1.3.2 simplifies the internal table-helper interface by passing point
+estimates and bootstrap results in temporary matrices. No DH-CTS calculations
+or inferential methods were changed.
+
+{title:Version 1.3.3}
+
+{pstd}
+Version 1.3.3 corrects signed percentage-point formatting in the trajectory-
+decomposition table and its Word export.
+
+{title:Version 1.4.0}
+
+{pstd}
+Version 1.4.0 normalizes missing recurrence counts to zero when the associated
+outcome indicator is zero and adds the recurrence-burden analysis to
+{cmd:tables(recurrence)} and {cmd:tables(all)}. Recurrence burden is the weighted
+number of events after the first event, using the DH-CTS outcome weights.
+
+{title:Version 1.4.1}
+
+{pstd}
+Version 1.4.1 corrects signed-value formatting in {cmd:graph(netbenefit)} and
+uses separate lines for each treatment group in the attribution domains to
+prevent overlapping labels.
+
+{title:Version 1.4.2}
+
+{pstd}
+Version 1.4.2 corrects numeric-cell formatting in the {cmd:putdocx} manuscript-
+table export, preventing {cmd:r(101)} when {cmd:export()} is specified.

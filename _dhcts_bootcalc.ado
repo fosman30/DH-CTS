@@ -1,4 +1,4 @@
-*! _dhcts_bootcalc version 1.2.1 25aug2026
+*! _dhcts_bootcalc version 1.4.2 02sep2026
 capture program drop _dhcts_bootcalc
 program define _dhcts_bootcalc, rclass
     version 16.0
@@ -135,8 +135,6 @@ program define _dhcts_bootcalc, rclass
     quietly summarize `score' if `group' == `g2'
     local mean2 = r(mean)
 
-    return scalar mean_difference = `mean1' - `mean2'
-
     preserve
 
     tempvar pid
@@ -171,9 +169,16 @@ program define _dhcts_bootcalc, rclass
     quietly count if __dhcts_diff < -1e-12
     local n_g1better = r(N)
 
+    quietly count if abs(__dhcts_diff) <= 1e-12
+    local n_tie = r(N)
+
     local netbenefit = (`n_g2better' - `n_g1better')/`npairs'
 
     restore
 
+    return scalar mean_difference = `mean1' - `mean2'
     return scalar netbenefit = `netbenefit'
+    return scalar P_group2_better = `n_g2better'/`npairs'
+    return scalar P_group1_better = `n_g1better'/`npairs'
+    return scalar P_tie = `n_tie'/`npairs'
 end
